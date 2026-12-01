@@ -1,6 +1,23 @@
 export function createInput(canvas) {
   const keys = new Set();
-  const mouse = { x: 0, y: 0, down: false, clicked: false };
+  const mouse = {
+    x: 0,
+    y: 0,
+    down: false,
+    clicked: false,
+    insideCanvas: false,
+  };
+
+  // lastClick is a screen-space snapshot: gameplay code converts it to world-space with the camera.
+  const lastClick = { screenX: 0, screenY: 0, at: 0 };
+
+  const toScreen = (e) => {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: ((e.clientX - rect.left) / rect.width) * canvas.width,
+      y: ((e.clientY - rect.top) / rect.height) * canvas.height,
+    };
+  };
 
   window.addEventListener('keydown', (e) => {
     keys.add(e.key.toLowerCase());
@@ -10,16 +27,36 @@ export function createInput(canvas) {
   });
 
   canvas.addEventListener('mousemove', (e) => {
-    const rect = canvas.getBoundingClientRect();
-    mouse.x = ((e.clientX - rect.left) / rect.width) * canvas.width;
-    mouse.y = ((e.clientY - rect.top) / rect.height) * canvas.height;
+    const pos = toScreen(e);
+    mouse.x = pos.x;
+    mouse.y = pos.y;
+    mouse.insideCanvas = true;
   });
-  canvas.addEventListener('mousedown', () => { mouse.down = true; mouse.clicked = true; });
-  window.addEventListener('mouseup', () => { mouse.down = false; });
+  canvas.addEventListener('mouseenter', () => {
+    mouse.insideCanvas = true;
+  });
+  canvas.addEventListener('mouseleave', () => {
+    mouse.insideCanvas = false;
+  });
+  canvas.addEventListener('mousedown', (e) => {
+    const pos = toScreen(e);
+    mouse.x = pos.x;
+    mouse.y = pos.y;
+    mouse.down = true;
+    mouse.clicked = true;
+    mouse.insideCanvas = true;
+    lastClick.screenX = pos.x;
+    lastClick.screenY = pos.y;
+    lastClick.at = performance.now();
+  });
+  window.addEventListener('mouseup', () => {
+    mouse.down = false;
+  });
 
   return {
     keys,
     mouse,
+    lastClick,
     axis() {
       let x = 0;
       let y = 0;
@@ -38,6 +75,12 @@ export function createInput(canvas) {
       const was = mouse.clicked;
       mouse.clicked = false;
       return was;
+    },
+    // Exposed for deterministic smoke checks: tests can inject keys without firing browser events.
+    setKey(key, isDown) {
+      const k = key.toLowerCase();
+      if (isDown) keys.add(k);
+      else keys.delete(k);
     },
   };
 }

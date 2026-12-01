@@ -43,10 +43,12 @@ const state = {
   time: 0,
   dt: 0,
   running: true,
-  message: 'T0 skeleton: Stillroot Vale world initialized.',
+  message: 'Explore Stillroot Vale. Gather amber, stone, and fiber before nightfall.',
 };
 
 let last = performance.now();
+let accumulator = 0;
+const FIXED_DT = 1 / 60;
 
 function update(dt) {
   state.dt = dt;
@@ -57,17 +59,44 @@ function update(dt) {
   threats.update(dt, state);
   crafting.update(dt, state);
   hud.update(dt, state);
+  world.updateCamera(player, dt);
+}
+
+function stepSimulation(dt) {
+  update(dt);
+  renderer.render(state);
 }
 
 function frame(now) {
-  const dt = Math.min(0.05, (now - last) / 1000);
+  const frameDt = Math.min(0.05, (now - last) / 1000);
   last = now;
   if (state.running) {
-    update(dt);
+    accumulator += frameDt;
+    while (accumulator >= FIXED_DT) {
+      update(FIXED_DT);
+      accumulator -= FIXED_DT;
+    }
     renderer.render(state);
   }
   requestAnimationFrame(frame);
 }
+
+// Exposed for automated smoke checks and screenshot setup. Not part of gameplay.
+window.__stillroot = {
+  state,
+  config: CONFIG,
+  world,
+  player,
+  input,
+  debug: {
+    step(dt = 1 / 60) {
+      stepSimulation(dt);
+    },
+    render() {
+      renderer.render(state);
+    },
+  },
+};
 
 renderer.render(state);
 requestAnimationFrame(frame);
