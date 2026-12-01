@@ -35,6 +35,17 @@ export const CONFIG = {
   build: {
     distance: 64, // placed this far in front of the Wanderer
   },
+  threats: {
+    maxEnemies: 2,
+    spawnIntervalSeconds: 7,
+    spawnDistanceMin: 260,
+    spawnDistanceMax: 420,
+    speed: 92,
+    radius: 13,
+    damage: 12,
+    attackCooldownSeconds: 0.9,
+    campfireFearRadius: 110,
+  },
   colors: {
     ground: '#4a3d2c',
     groundLight: '#5b4a33',

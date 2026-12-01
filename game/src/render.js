@@ -293,14 +293,11 @@ export function createRenderer(ctx, config) {
   }
 
   function drawPlayer(state) {
-    const c = cam();
     const p = state.player;
-    const px = p.x - c.x;
-    const py = p.y - c.y;
     const bob = p.moving ? Math.sin(p.walkPhase) * 1.6 : 0;
 
     ctx.save();
-    ctx.translate(px, py);
+    ctx.translate(p.x, p.y);
     ctx.fillStyle = 'rgba(0,0,0,0.22)';
     ctx.beginPath();
     ctx.ellipse(0, 14, 13, 5, 0, 0, Math.PI * 2);
@@ -334,6 +331,111 @@ export function createRenderer(ctx, config) {
     ctx.moveTo(0, 2 + bob);
     ctx.lineTo(nx * 14, 2 + bob + ny * 14);
     ctx.stroke();
+    ctx.restore();
+  }
+
+  // Rootwraith: tall violet root silhouette with amber eyes, deliberately unlike the warm-cloaked Wanderer.
+  function drawEnemy(enemy, state) {
+    const c = cam();
+    const ex = enemy.x - c.x;
+    const ey = enemy.y - c.y;
+    if (ex < -80 || ex > width + 80 || ey < -80 || ey > height + 80) return;
+    const t = state.time || 0;
+    const pulse = Math.sin(t * 6 + enemy.x * 0.01) * 1.5;
+    const feared = enemy.state === 'feared';
+
+    ctx.save();
+    ctx.translate(enemy.x, enemy.y);
+
+    ctx.fillStyle = 'rgba(0,0,0,0.28)';
+    ctx.beginPath();
+    ctx.ellipse(0, 14, 16, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = feared ? 'rgba(46, 26, 66, 0.9)' : '#24122f';
+    ctx.strokeStyle = feared ? '#5b3e72' : '#4a2560';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, -28 + pulse);
+    ctx.quadraticCurveTo(16, -18, 14, -2);
+    ctx.quadraticCurveTo(20, 8, 10, 14);
+    ctx.lineTo(-10, 14);
+    ctx.quadraticCurveTo(-20, 8, -14, -2);
+    ctx.quadraticCurveTo(-16, -18, 0, -28 + pulse);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.strokeStyle = '#3a1a48';
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-10, -4); ctx.quadraticCurveTo(-22, -2, -24, 8); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(10, -4); ctx.quadraticCurveTo(22, -2, 24, 8); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-6, 10); ctx.quadraticCurveTo(-10, 20, -6, 24); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(6, 10); ctx.quadraticCurveTo(10, 20, 6, 24); ctx.stroke();
+
+    ctx.fillStyle = '#ffb347';
+    ctx.shadowColor = '#ff9933';
+    ctx.shadowBlur = 8;
+    ctx.beginPath(); ctx.ellipse(-5, -10 + pulse * 0.4, 2.8, 3.8, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(5, -10 + pulse * 0.4, 2.8, 3.8, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#2a1200';
+    ctx.beginPath(); ctx.ellipse(-5, -9.5 + pulse * 0.4, 1.1, 1.8, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(5, -9.5 + pulse * 0.4, 1.1, 1.8, 0, 0, Math.PI * 2); ctx.fill();
+
+    ctx.strokeStyle = '#7a3b55';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(-4, -2 + pulse * 0.2); ctx.lineTo(4, -1 + pulse * 0.2); ctx.stroke();
+
+    ctx.fillStyle = 'rgba(20, 10, 30, 0.62)';
+    ctx.fillRect(-34, -48, 68, 15);
+    ctx.fillStyle = '#d6b0ff';
+    ctx.font = 'bold 11px Trebuchet MS, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Rootwraith', 0, -37);
+
+    ctx.restore();
+  }
+
+  function drawHitFlash(state) {
+    if (!state.hitFlash || state.hitFlash <= 0) return;
+    ctx.save();
+    ctx.fillStyle = `rgba(200, 30, 50, ${Math.min(0.42, state.hitFlash * 1.1)})`;
+    ctx.fillRect(0, 0, width, height);
+    ctx.restore();
+  }
+
+  function drawGameOver(state) {
+    if (!state.gameOver) return;
+    ctx.save();
+    ctx.fillStyle = 'rgba(10, 6, 14, 0.78)';
+    ctx.fillRect(0, 0, width, height);
+
+    const panelW = 520;
+    const panelH = 200;
+    const px = (width - panelW) / 2;
+    const py = (height - panelH) / 2;
+    ctx.fillStyle = 'rgba(28, 14, 34, 0.94)';
+    roundRect(px, py, panelW, panelH, 14);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(180, 74, 106, 0.75)';
+    ctx.lineWidth = 3;
+    roundRect(px, py, panelW, panelH, 14);
+    ctx.stroke();
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#f2dcc4';
+    ctx.font = 'bold 54px Trebuchet MS, sans-serif';
+    ctx.fillText(state.hud.gameOverTitle || 'YOU DIED', width / 2, py + 84);
+
+    ctx.fillStyle = '#e6c9a8';
+    ctx.font = 'bold 20px Trebuchet MS, sans-serif';
+    ctx.fillText(state.hud.gameOverSub || '', width / 2, py + 124);
+
+    ctx.fillStyle = '#ffd45e';
+    ctx.font = 'bold 22px Trebuchet MS, sans-serif';
+    ctx.fillText('Press R to restart', width / 2, py + 168);
     ctx.restore();
   }
 
@@ -452,10 +554,14 @@ export function createRenderer(ctx, config) {
   }
 
   function drawCraftingPanel(state) {
-    const x = 12;
-    const y = 220;
-    const w = 566;
-    const h = 130;
+    // Kept off the screen centre: the camera holds the player at (480,270), so a
+    // panel spanning the middle of the canvas would paint over the Wanderer.
+    const x = 708;
+    const y = 145;
+    const w = 240;
+    const recipes = state.crafting.recipes;
+    const rowH = 44;
+    const h = 40 + recipes.length * rowH;
     ctx.fillStyle = 'rgba(16,12,10,0.78)';
     roundRect(x, y, w, h, 10);
     ctx.fill();
@@ -468,25 +574,22 @@ export function createRenderer(ctx, config) {
     ctx.textAlign = 'left';
     ctx.fillText('CRAFT (press key)', x + 14, y + 24);
 
-    const recipes = state.crafting.recipes;
-    const colW = 272;
+    const colW = w - 24;
     for (let i = 0; i < recipes.length; i++) {
       const r = recipes[i];
-      const col = i % 2;
-      const row = Math.floor(i / 2);
-      const rx = x + 14 + col * colW;
-      const ry = y + 46 + row * 44;
+      const rx = x + 12;
+      const ry = y + 46 + i * rowH;
       const afford = state.crafting.canAfford(state.inventory, r.cost);
       ctx.fillStyle = afford.ok ? 'rgba(90,140,70,0.22)' : 'rgba(120,60,50,0.18)';
-      roundRect(rx - 4, ry - 16, colW - 16, 38, 6);
+      roundRect(rx - 4, ry - 15, colW + 8, 34, 6);
       ctx.fill();
       ctx.fillStyle = afford.ok ? '#dff0c8' : '#d8b0a8';
-      ctx.font = 'bold 14px Trebuchet MS, sans-serif';
+      ctx.font = 'bold 13px Trebuchet MS, sans-serif';
       ctx.fillText(`[${r.id[0].toUpperCase()}] ${r.name}`, rx, ry);
       ctx.fillStyle = afford.ok ? '#efe3cf' : '#c9a79c';
-      ctx.font = '12px Trebuchet MS, sans-serif';
+      ctx.font = '11px Trebuchet MS, sans-serif';
       const costText = Object.entries(r.cost).map(([k, v]) => `${v} ${k}`).join(' + ');
-      ctx.fillText(`${costText}  —  ${r.desc}`, rx, ry + 15);
+      ctx.fillText(`${costText} — ${r.desc}`, rx, ry + 14);
     }
   }
 
@@ -660,12 +763,15 @@ export function createRenderer(ctx, config) {
       for (const shrub of state.world.shrubs) drawShrub(shrub);
       for (const p of state.crafting.placements) drawPlacement(p, state.time);
 
+      const enemies = (state.threats && state.threats.enemies) || [];
       const actors = [
         ...state.world.trees.map((t) => ({ kind: 'tree', y: t.y + 12, t })),
-        { kind: 'player', y: state.player.y, p: state.player },
+        { kind: 'player', y: state.player.y },
+        ...enemies.map((e) => ({ kind: 'enemy', y: e.y, e })),
       ].sort((a, b) => a.y - b.y);
       for (const a of actors) {
         if (a.kind === 'tree') drawTree(a.t);
+        else if (a.kind === 'enemy') drawEnemy(a.e, state);
         else drawPlayer(state);
       }
 
@@ -676,6 +782,8 @@ export function createRenderer(ctx, config) {
       drawDayNightOverlay(state);
       drawCampfireLights(state);
       drawHud(state);
+      drawHitFlash(state);
+      drawGameOver(state);
       drawMouseCursor(state);
     },
   };

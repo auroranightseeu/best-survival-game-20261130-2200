@@ -43,12 +43,56 @@ const state = {
   time: 0,
   dt: 0,
   running: true,
+  gameOver: false,
+  gameOverReason: '',
+  gameOverDay: 1,
+  hitFlash: 0,
   message: 'E gather | C campfire | F fence | T torch | B berry | Q eat berry',
 };
 
-// T2: seed inventory so the HUD shows readable filled slots immediately.
-inventory.add('sap', 2, { icon: 'S', label: 'Amber Sap' });
-inventory.add('stone', 1, { icon: 'R', label: 'Stone' });
+function seedInventory() {
+  inventory.slots.forEach((s) => { s.item = null; s.count = 0; s.icon = null; s.label = ''; });
+  inventory.selected = 0;
+  inventory.add('sap', 2, { icon: 'S', label: 'Amber Sap' });
+  inventory.add('stone', 1, { icon: 'R', label: 'Stone' });
+}
+
+function resetGame() {
+  state.gameOver = false;
+  state.gameOverReason = '';
+  state.gameOverDay = 1;
+  state.hitFlash = 0;
+  state.time = 0;
+  state.message = 'E gather | C campfire | F fence | T torch | B berry | Q eat berry';
+
+  player.x = world.spawn.x;
+  player.y = world.spawn.y;
+  player.hp = player.maxHp;
+  player.hunger = player.maxHunger;
+  player.facing = { x: 0, y: 1 };
+  player.moving = false;
+  player.walkPhase = 0;
+  player.clicks = 0;
+  player.lastClickWorld = null;
+  player.starving = false;
+
+  dayNight.time = 20;
+  dayNight.dayCount = 1;
+  dayNight.phase = 'day';
+  dayNight.clock = '07:00';
+  dayNight.overlayAlpha = 0;
+
+  resources.nodes.forEach((n) => { n.active = true; n.respawnTimer = 0; });
+  resources.floatingTexts.length = 0;
+  crafting.placements.length = 0;
+  crafting.floatingTexts.length = 0;
+  threats.clear();
+  seedInventory();
+
+  world.resetCamera(player);
+}
+
+seedInventory();
 
 let last = performance.now();
 let accumulator = 0;
@@ -56,7 +100,16 @@ const FIXED_DT = 1 / 60;
 
 function update(dt) {
   state.dt = dt;
+  if (state.gameOver) {
+    if (state.hitFlash > 0) state.hitFlash = Math.max(0, state.hitFlash - dt);
+    const clicked = input.consumeClick();
+    if (input.wasPressed('r') || clicked) resetGame();
+    hud.update(dt, state);
+    return;
+  }
+
   state.time += dt;
+  if (state.hitFlash > 0) state.hitFlash = Math.max(0, state.hitFlash - dt);
   dayNight.update(dt, state);
   player.update(dt, state);
   resources.update(dt, state);
@@ -86,7 +139,6 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
-// Exposed for automated smoke checks and screenshot setup. Not part of gameplay.
 window.__stillroot = {
   state,
   config: CONFIG,
@@ -98,6 +150,8 @@ window.__stillroot = {
   hud,
   resources,
   crafting,
+  threats,
+  resetGame,
   debug: {
     step(dt = 1 / 60) {
       stepSimulation(dt);

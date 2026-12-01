@@ -60,6 +60,13 @@ export function createPlayer(config, world) {
       this.starving = this.hunger <= 0;
       if (this.starving) {
         this.hp = Math.max(0, this.hp - config.player.starvationDamagePerSecond * dt);
+        if (this.hp <= 0 && !state.gameOver) {
+          this.hp = 0;
+          state.gameOver = true;
+          state.gameOverReason = 'starved in the vale';
+          state.gameOverDay = state.dayNight.dayCount;
+          state.message = 'You starved in Stillroot Vale. Press R to restart.';
+        }
       }
     },
     eat(amount) {
