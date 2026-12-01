@@ -112,8 +112,8 @@ export function createWorld(config) {
       this.camera.x = Math.max(0, Math.min(this.width - config.width, player.x - config.width / 2));
       this.camera.y = Math.max(0, Math.min(this.height - config.height, player.y - config.height / 2));
     },
-    // Stone trees block the Wanderer; everything else can be walked over (T1 keeps collision to solid trunks).
-    resolveCollision(entity) {
+    // Stone trees and solid placements block movement.
+    resolveCollision(entity, placements = []) {
       for (const tree of this.trees) {
         const dx = entity.x - tree.x;
         const dy = entity.y - tree.y;
@@ -123,6 +123,20 @@ export function createWorld(config) {
           const push = (minDist - dist) / dist;
           entity.x += dx * push;
           entity.y += dy * push;
+        }
+      }
+      for (const p of placements) {
+        if (!p.solid) continue;
+        const dx = entity.x - p.x;
+        const dy = entity.y - p.y;
+        const minDist = (p.radius || 20) + entity.radius;
+        const dist = Math.hypot(dx, dy);
+        if (dist < minDist && dist > 0.0001) {
+          const push = (minDist - dist) / dist;
+          entity.x += dx * push;
+          entity.y += dy * push;
+        } else if (dist <= 0.0001) {
+          entity.x += minDist;
         }
       }
       const clamped = this.clamp(entity.x, entity.y, entity.radius);

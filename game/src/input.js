@@ -1,5 +1,6 @@
 export function createInput(canvas) {
   const keys = new Set();
+  const pressed = new Set(); // edge-triggered: consumed once per keydown
   const mouse = {
     x: 0,
     y: 0,
@@ -20,7 +21,9 @@ export function createInput(canvas) {
   };
 
   window.addEventListener('keydown', (e) => {
-    keys.add(e.key.toLowerCase());
+    const k = e.key.toLowerCase();
+    if (!keys.has(k)) pressed.add(k);
+    keys.add(k);
   });
   window.addEventListener('keyup', (e) => {
     keys.delete(e.key.toLowerCase());
@@ -76,11 +79,21 @@ export function createInput(canvas) {
       mouse.clicked = false;
       return was;
     },
+    wasPressed(key) {
+      const k = key.toLowerCase();
+      if (!pressed.has(k)) return false;
+      pressed.delete(k);
+      return true;
+    },
     // Exposed for deterministic smoke checks: tests can inject keys without firing browser events.
     setKey(key, isDown) {
       const k = key.toLowerCase();
-      if (isDown) keys.add(k);
-      else keys.delete(k);
+      if (isDown) {
+        if (!keys.has(k)) pressed.add(k);
+        keys.add(k);
+      } else {
+        keys.delete(k);
+      }
     },
   };
 }

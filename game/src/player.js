@@ -22,7 +22,7 @@ export function createPlayer(config, world) {
         this.y += axis.y * this.speed * dt;
         this.facing = axis;
         this.walkPhase += dt * 9;
-        state.world.resolveCollision(this);
+        state.world.resolveCollision(this, state.crafting ? state.crafting.placements : []);
       }
       if (state.input.consumeClick()) {
         const click = state.input.lastClick;
@@ -35,6 +35,23 @@ export function createPlayer(config, world) {
           x: this.lastClickWorld.x - this.x,
           y: this.lastClickWorld.y - this.y,
         };
+      }
+
+      // Eat Berry: Q key consumes 1 berry from inventory and restores hunger.
+      if (state.input.wasPressed('q')) {
+        const berryCount = state.inventory.count('berry');
+        if (berryCount > 0) {
+          state.inventory.remove('berry', 1);
+          const before = this.hunger;
+          this.eat(config.food.berryHunger);
+          const gained = Math.round((this.hunger - before) * 10) / 10;
+          state.message = `Ate Berry: +${gained} Hunger.`;
+          if (state.resources && state.resources.spawnText) {
+            state.resources.spawnText(this.x, this.y, `+${gained} Hunger`, '#ff8899');
+          }
+        } else {
+          state.message = 'No Berry to eat. Craft Berry Food (B: 1 Fiber).';
+        }
       }
 
       // Hunger drain (T2): slow drain; starvation damages HP.

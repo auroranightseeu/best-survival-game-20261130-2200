@@ -65,6 +65,15 @@ export function createRenderer(ctx, config) {
   function drawResourceNode(node) {
     ctx.save();
     ctx.translate(node.x, node.y);
+    if (!node.active) {
+      ctx.fillStyle = 'rgba(70,60,50,0.35)';
+      ctx.beginPath(); ctx.arc(0, 0, node.radius * 0.7, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(239,227,207,0.2)';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(0, 0, node.radius * 0.7, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+      return;
+    }
     if (node.kind === 'sap') {
       ctx.fillStyle = 'rgba(217,154,51,0.18)';
       ctx.beginPath(); ctx.arc(0, 0, 24, 0, Math.PI * 2); ctx.fill();
@@ -98,6 +107,100 @@ export function createRenderer(ctx, config) {
       ctx.fillStyle = config.colors.pod;
       ctx.beginPath(); ctx.ellipse(-4, -4, 3, 4, -0.2, 0, Math.PI * 2); ctx.fill();
       ctx.beginPath(); ctx.ellipse(4, -2, 3, 4, 0.2, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawPlacement(p, time) {
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    if (p.type === 'campfire') {
+      // glow ground
+      ctx.fillStyle = 'rgba(255,160,60,0.12)';
+      ctx.beginPath(); ctx.arc(0, 0, p.glowRadius * 0.55, 0, Math.PI * 2); ctx.fill();
+      // stones
+      ctx.fillStyle = '#6b6358';
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        ctx.beginPath(); ctx.arc(Math.cos(a) * 12, Math.sin(a) * 7 + 4, 4, 0, Math.PI * 2); ctx.fill();
+      }
+      // logs
+      ctx.strokeStyle = '#5a3b22';
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(-10, 6); ctx.lineTo(10, -2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(10, 6); ctx.lineTo(-10, -2); ctx.stroke();
+      // flame
+      const flicker = Math.sin(time * 8 + p.x) * 2;
+      ctx.fillStyle = '#ff7a2f';
+      ctx.beginPath();
+      ctx.moveTo(0, -20 + flicker);
+      ctx.quadraticCurveTo(10, -6, 0, 8);
+      ctx.quadraticCurveTo(-10, -6, 0, -20 + flicker);
+      ctx.fill();
+      ctx.fillStyle = '#ffd45e';
+      ctx.beginPath();
+      ctx.moveTo(0, -13 + flicker * 0.7);
+      ctx.quadraticCurveTo(5, -4, 0, 5);
+      ctx.quadraticCurveTo(-5, -4, 0, -13 + flicker * 0.7);
+      ctx.fill();
+    } else if (p.type === 'fence') {
+      ctx.fillStyle = 'rgba(0,0,0,0.15)';
+      ctx.beginPath(); ctx.ellipse(0, 14, 24, 8, 0, 0, Math.PI * 2); ctx.fill();
+      // posts
+      ctx.strokeStyle = '#6a5337';
+      ctx.lineWidth = 6;
+      ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-14, 12); ctx.lineTo(-14, -18); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(14, 12); ctx.lineTo(14, -18); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, 12); ctx.lineTo(0, -22); ctx.stroke();
+      // rails
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#8b6a44';
+      ctx.beginPath(); ctx.moveTo(-18, -8); ctx.lineTo(18, -10); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-18, 2); ctx.lineTo(18, 0); ctx.stroke();
+      // root wrap
+      ctx.strokeStyle = '#7b8a4a';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-16, -2); ctx.quadraticCurveTo(0, -14, 16, -4); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawFloatingTexts(state) {
+    const c = cam();
+    const all = [...(state.resources.floatingTexts || []), ...(state.crafting.floatingTexts || [])];
+    ctx.save();
+    ctx.font = 'bold 16px Trebuchet MS, sans-serif';
+    ctx.textAlign = 'center';
+    for (const t of all) {
+      const sx = t.x - c.x;
+      const sy = t.y - c.y;
+      if (sx < -40 || sx > width + 40 || sy < -40 || sy > height + 40) continue;
+      const alpha = Math.max(0, Math.min(1, t.ttl / t.maxTtl));
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.fillText(t.text, sx + 1, sy + 1);
+      ctx.fillStyle = t.color || '#fff2cc';
+      ctx.fillText(t.text, sx, sy);
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+  }
+
+  function drawCampfireLights(state) {
+    const c = cam();
+    ctx.save();
+    ctx.translate(-c.x, -c.y);
+    for (const p of state.crafting.placements) {
+      if (p.type !== 'campfire') continue;
+      const g = ctx.createRadialGradient(p.x, p.y, 10, p.x, p.y, p.glowRadius);
+      g.addColorStop(0, 'rgba(255, 190, 90, 0.22)');
+      g.addColorStop(0.5, 'rgba(255, 140, 50, 0.10)');
+      g.addColorStop(1, 'rgba(255, 140, 50, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.glowRadius, 0, Math.PI * 2);
+      ctx.fill();
     }
     ctx.restore();
   }
@@ -243,6 +346,7 @@ export function createRenderer(ctx, config) {
       const sx = node.x - c.x;
       const sy = node.y - c.y;
       if (sx < -40 || sx > width + 40 || sy < -40 || sy > height + 40) continue;
+      if (!node.active) continue;
       const label = node.kind === 'sap' ? 'Amber Sap' : node.kind === 'stone' ? 'Stone' : 'Fiber Pod';
       ctx.fillStyle = 'rgba(20,16,14,0.45)';
       ctx.fillRect(sx - 34, sy - 30, 68, 16);
@@ -347,6 +451,45 @@ export function createRenderer(ctx, config) {
     ctx.restore();
   }
 
+  function drawCraftingPanel(state) {
+    const x = 12;
+    const y = 220;
+    const w = 566;
+    const h = 130;
+    ctx.fillStyle = 'rgba(16,12,10,0.78)';
+    roundRect(x, y, w, h, 10);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(216,161,75,0.55)';
+    ctx.lineWidth = 2;
+    roundRect(x, y, w, h, 10);
+    ctx.stroke();
+    ctx.fillStyle = '#ffe4b0';
+    ctx.font = 'bold 17px Trebuchet MS, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('CRAFT (press key)', x + 14, y + 24);
+
+    const recipes = state.crafting.recipes;
+    const colW = 272;
+    for (let i = 0; i < recipes.length; i++) {
+      const r = recipes[i];
+      const col = i % 2;
+      const row = Math.floor(i / 2);
+      const rx = x + 14 + col * colW;
+      const ry = y + 46 + row * 44;
+      const afford = state.crafting.canAfford(state.inventory, r.cost);
+      ctx.fillStyle = afford.ok ? 'rgba(90,140,70,0.22)' : 'rgba(120,60,50,0.18)';
+      roundRect(rx - 4, ry - 16, colW - 16, 38, 6);
+      ctx.fill();
+      ctx.fillStyle = afford.ok ? '#dff0c8' : '#d8b0a8';
+      ctx.font = 'bold 14px Trebuchet MS, sans-serif';
+      ctx.fillText(`[${r.id[0].toUpperCase()}] ${r.name}`, rx, ry);
+      ctx.fillStyle = afford.ok ? '#efe3cf' : '#c9a79c';
+      ctx.font = '12px Trebuchet MS, sans-serif';
+      const costText = Object.entries(r.cost).map(([k, v]) => `${v} ${k}`).join(' + ');
+      ctx.fillText(`${costText}  —  ${r.desc}`, rx, ry + 15);
+    }
+  }
+
   function drawHud(state) {
     const p = state.player;
     const dn = state.dayNight;
@@ -382,6 +525,9 @@ export function createRenderer(ctx, config) {
     ctx.fillStyle = 'rgba(239,227,207,0.85)';
     ctx.font = 'bold 15px Trebuchet MS, sans-serif';
     ctx.fillText(`Phase: ${dn.phase.toUpperCase()}`, 26, 196);
+
+    // Crafting panel (right side)
+    drawCraftingPanel(state);
 
     // Inventory panel
     const invX = 12;
@@ -446,7 +592,7 @@ export function createRenderer(ctx, config) {
     ctx.fillStyle = '#fff4dd';
     ctx.font = 'bold 17px Trebuchet MS, sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText(state.hud.message || 'WASD/Arrows to move. Mouse to aim/click. 1-5 select slot.', 24, height - 125);
+    ctx.fillText(state.hud.message || 'E gather | C campfire | F fence | T torch | B berry | Q eat', 24, height - 125);
 
     drawMinimap(state);
     ctx.restore();
@@ -512,6 +658,7 @@ export function createRenderer(ctx, config) {
       for (const node of state.resources.nodes) drawResourceNode(node);
       for (const stone of state.world.stones) drawStone(stone);
       for (const shrub of state.world.shrubs) drawShrub(shrub);
+      for (const p of state.crafting.placements) drawPlacement(p, state.time);
 
       const actors = [
         ...state.world.trees.map((t) => ({ kind: 'tree', y: t.y + 12, t })),
@@ -525,7 +672,9 @@ export function createRenderer(ctx, config) {
       ctx.restore();
 
       drawLabels(state);
+      drawFloatingTexts(state);
       drawDayNightOverlay(state);
+      drawCampfireLights(state);
       drawHud(state);
       drawMouseCursor(state);
     },

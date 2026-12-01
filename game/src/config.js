@@ -25,6 +25,16 @@ export const CONFIG = {
   inventory: {
     slots: 5,
   },
+  gather: {
+    radius: 70, // how close the Wanderer must stand to a node
+    respawnSeconds: 25, // depleted node returns after this long
+  },
+  food: {
+    berryHunger: 15, // hunger restored per Berry
+  },
+  build: {
+    distance: 64, // placed this far in front of the Wanderer
+  },
   colors: {
     ground: '#4a3d2c',
     groundLight: '#5b4a33',

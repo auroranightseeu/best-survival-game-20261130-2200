@@ -43,7 +43,7 @@ const state = {
   time: 0,
   dt: 0,
   running: true,
-  message: 'Explore Stillroot Vale. Gather amber, stone, and fiber before nightfall.',
+  message: 'E gather | C campfire | F fence | T torch | B berry | Q eat berry',
 };
 
 // T2: seed inventory so the HUD shows readable filled slots immediately.
@@ -96,6 +96,8 @@ window.__stillroot = {
   inventory,
   dayNight,
   hud,
+  resources,
+  crafting,
   debug: {
     step(dt = 1 / 60) {
       stepSimulation(dt);
