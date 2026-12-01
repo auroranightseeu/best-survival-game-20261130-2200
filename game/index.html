@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stillroot Vale</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #171311;
+      --panel: #241d19;
+      --text: #efe3cf;
+      --muted: #b9a68b;
+      --accent: #d8a14b;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background: radial-gradient(circle at top, #2a211b 0%, var(--bg) 65%);
+      color: var(--text);
+      font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+    }
+    body {
+      display: grid;
+      place-items: center;
+      padding: 16px;
+    }
+    .frame {
+      width: min(100vw - 32px, 960px);
+      background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(0,0,0,0.12)), var(--panel);
+      border: 1px solid rgba(216,161,75,0.25);
+      border-radius: 12px;
+      padding: 12px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.45);
+    }
+    .title {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      margin: 0 0 10px;
+      padding: 0 2px;
+    }
+    .title h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      letter-spacing: 0.04em;
+      color: var(--accent);
+    }
+    .title p {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 16 / 9;
+      background: #1c1713;
+      border-radius: 8px;
+      border: 1px solid rgba(239,227,207,0.08);
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+    noscript {
+      display: block;
+      margin-top: 10px;
+      color: #ffcf99;
+    }
+  </style>
+</head>
+<body>
+  <main class="frame">
+    <div class="title">
+      <h1>Stillroot Vale</h1>
+      <p>WASD/Arrows move · Mouse aim · 1-5 select · E gather/build</p>
+    </div>
+    <canvas id="game" width="960" height="540" aria-label="Stillroot Vale game canvas" role="img"></canvas>
+    <noscript>This game requires JavaScript to run.</noscript>
+  </main>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
