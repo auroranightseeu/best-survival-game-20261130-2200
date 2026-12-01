@@ -27,10 +27,10 @@ export function createDayNight(config) {
       this.clock = formatClock(t, this.dayLength);
       this.overlayAlpha = computeOverlayAlpha(t, dayEnd, duskEnd, nightEnd, this.dayLength);
       this.overlayColor = this.phase === 'dusk'
-        ? 'rgba(60, 30, 60, 0.45)'
+        ? 'rgba(44, 20, 44, 0.50)'
         : this.phase === 'dawn'
-          ? 'rgba(50, 35, 70, 0.35)'
-          : 'rgba(12, 18, 45, 0.62)';
+          ? 'rgba(42, 28, 64, 0.44)'
+          : 'rgba(4, 7, 22, 0.78)';
     },
     isNight() {
       return this.phase === 'night' || this.phase === 'dusk';
@@ -57,7 +57,7 @@ function computeOverlayAlpha(t, dayEnd, duskEnd, nightEnd, cycle) {
   const duskStart = dayEnd;
   const nightStart = duskEnd;
   const dawnStart = nightEnd;
-  const maxAlpha = 0.56;
+  const maxAlpha = 0.60;
   if (t < duskStart) return 0;
   if (t < nightStart) {
     return ((t - duskStart) / (nightStart - duskStart)) * maxAlpha;

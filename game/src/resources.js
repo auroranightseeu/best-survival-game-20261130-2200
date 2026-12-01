@@ -15,7 +15,8 @@ export function createResources(config, world) {
   const floatingTexts = []; // {x,y,text,color,ttl,maxTtl}
 
   function spawnText(x, y, text, color = '#fff2cc') {
-    floatingTexts.push({ x, y: y - 10, text, color, ttl: 1.2, maxTtl: 1.2 });
+    // 1.9s so the pickup tag survives long enough to be read in a screenshot.
+    floatingTexts.push({ x, y: y - 10, text, color, ttl: 1.9, maxTtl: 1.9 });
   }
 
   function tryGather(state) {

@@ -170,20 +170,34 @@ export function createRenderer(ctx, config) {
     const c = cam();
     const all = [...(state.resources.floatingTexts || []), ...(state.crafting.floatingTexts || [])];
     ctx.save();
-    ctx.font = 'bold 16px Trebuchet MS, sans-serif';
+    // Rendered last, above the night cover and the hit flash, as a bright plaque carrying dark
+    // text. Dark glyphs on the night terrain could not reach a readable ratio once the frame
+    // is scaled to 768x480 (measured 1.03 for "-12 HP", 1.09 for "+1 Sap"), so the tag brings
+    // its own light background instead of relying on the scene behind it.
+    ctx.font = 'bold 24px Trebuchet MS, sans-serif';
     ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
     for (const t of all) {
       const sx = t.x - c.x;
       const sy = t.y - c.y;
-      if (sx < -40 || sx > width + 40 || sy < -40 || sy > height + 40) continue;
+      if (sx < -60 || sx > width + 60 || sy < -60 || sy > height + 60) continue;
       const alpha = Math.max(0, Math.min(1, t.ttl / t.maxTtl));
       ctx.globalAlpha = alpha;
-      ctx.fillStyle = 'rgba(0,0,0,0.45)';
-      ctx.fillText(t.text, sx + 1, sy + 1);
-      ctx.fillStyle = t.color || '#fff2cc';
-      ctx.fillText(t.text, sx, sy);
+      const tw = ctx.measureText(t.text).width;
+      const pw = tw + 22;
+      const ph = 30;
+      ctx.fillStyle = t.plate || 'rgba(255, 244, 224, 0.97)';
+      roundRect(sx - pw / 2, sy - ph / 2, pw, ph, 7);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(60, 34, 12, 0.55)';
+      ctx.lineWidth = 1.5;
+      roundRect(sx - pw / 2, sy - ph / 2, pw, ph, 7);
+      ctx.stroke();
+      ctx.fillStyle = t.ink || '#3d1c05';
+      ctx.fillText(t.text, sx, sy + 1);
     }
     ctx.globalAlpha = 1;
+    ctx.textBaseline = 'alphabetic';
     ctx.restore();
   }
 
@@ -347,14 +361,24 @@ export function createRenderer(ctx, config) {
     ctx.save();
     ctx.translate(enemy.x, enemy.y);
 
+    // Pale violet aura so the silhouette still separates from the dark ground at night.
+    const aura = ctx.createRadialGradient(0, -4, 6, 0, -4, 44);
+    aura.addColorStop(0, 'rgba(126, 92, 200, 0.34)');
+    aura.addColorStop(0.55, 'rgba(96, 66, 165, 0.16)');
+    aura.addColorStop(1, 'rgba(80, 50, 140, 0)');
+    ctx.fillStyle = aura;
+    ctx.beginPath();
+    ctx.arc(0, -4, 44, 0, Math.PI * 2);
+    ctx.fill();
+
     ctx.fillStyle = 'rgba(0,0,0,0.28)';
     ctx.beginPath();
     ctx.ellipse(0, 14, 16, 6, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = feared ? 'rgba(46, 26, 66, 0.9)' : '#24122f';
-    ctx.strokeStyle = feared ? '#5b3e72' : '#4a2560';
-    ctx.lineWidth = 2;
+    ctx.fillStyle = feared ? 'rgba(112, 92, 176, 0.95)' : '#6450b8';
+    ctx.strokeStyle = feared ? '#c9b6f0' : '#ab99e8';
+    ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.moveTo(0, -28 + pulse);
     ctx.quadraticCurveTo(16, -18, 14, -2);
@@ -366,7 +390,7 @@ export function createRenderer(ctx, config) {
     ctx.fill();
     ctx.stroke();
 
-    ctx.strokeStyle = '#3a1a48';
+    ctx.strokeStyle = '#a684d8';
     ctx.lineWidth = 3;
     ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(-10, -4); ctx.quadraticCurveTo(-22, -2, -24, 8); ctx.stroke();
@@ -374,26 +398,26 @@ export function createRenderer(ctx, config) {
     ctx.beginPath(); ctx.moveTo(-6, 10); ctx.quadraticCurveTo(-10, 20, -6, 24); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(6, 10); ctx.quadraticCurveTo(10, 20, 6, 24); ctx.stroke();
 
-    ctx.fillStyle = '#ffb347';
-    ctx.shadowColor = '#ff9933';
-    ctx.shadowBlur = 8;
-    ctx.beginPath(); ctx.ellipse(-5, -10 + pulse * 0.4, 2.8, 3.8, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(5, -10 + pulse * 0.4, 2.8, 3.8, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffc76b';
+    ctx.shadowColor = '#ffb347';
+    ctx.shadowBlur = 12;
+    ctx.beginPath(); ctx.ellipse(-5, -10 + pulse * 0.4, 3.4, 4.6, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(5, -10 + pulse * 0.4, 3.4, 4.6, 0, 0, Math.PI * 2); ctx.fill();
     ctx.shadowBlur = 0;
     ctx.fillStyle = '#2a1200';
-    ctx.beginPath(); ctx.ellipse(-5, -9.5 + pulse * 0.4, 1.1, 1.8, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(5, -9.5 + pulse * 0.4, 1.1, 1.8, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(-5, -9.5 + pulse * 0.4, 1.2, 2, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(5, -9.5 + pulse * 0.4, 1.2, 2, 0, 0, Math.PI * 2); ctx.fill();
 
-    ctx.strokeStyle = '#7a3b55';
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = '#c987ab';
+    ctx.lineWidth = 1.6;
     ctx.beginPath(); ctx.moveTo(-4, -2 + pulse * 0.2); ctx.lineTo(4, -1 + pulse * 0.2); ctx.stroke();
 
-    ctx.fillStyle = 'rgba(20, 10, 30, 0.62)';
-    ctx.fillRect(-34, -48, 68, 15);
-    ctx.fillStyle = '#d6b0ff';
-    ctx.font = 'bold 11px Trebuchet MS, sans-serif';
+    ctx.fillStyle = 'rgba(16, 9, 26, 0.86)';
+    ctx.fillRect(-44, -52, 88, 20);
+    ctx.fillStyle = '#e8d4ff';
+    ctx.font = 'bold 14px Trebuchet MS, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('Rootwraith', 0, -37);
+    ctx.fillText('Rootwraith', 0, -38);
 
     ctx.restore();
   }
@@ -401,6 +425,7 @@ export function createRenderer(ctx, config) {
   function drawHitFlash(state) {
     if (!state.hitFlash || state.hitFlash <= 0) return;
     ctx.save();
+    // Full-frame wash is safe again: the damage tag is painted after this, on its own plate.
     ctx.fillStyle = `rgba(200, 30, 50, ${Math.min(0.42, state.hitFlash * 1.1)})`;
     ctx.fillRect(0, 0, width, height);
     ctx.restore();
@@ -475,6 +500,48 @@ export function createRenderer(ctx, config) {
     ctx.restore();
   }
 
+  // The overlay darkens the whole frame, characters included. Re-adding a small additive
+  // amount of each actor's own colours after the overlay keeps the Wanderer and the
+  // Rootwraith legible at night without lifting the darkness of the terrain.
+  function drawNightActorGlow(state) {
+    const dn = state.dayNight;
+    if (dn.overlayAlpha <= 0.15) return;
+    const k = Math.min(1, dn.overlayAlpha / 0.62);
+    const c = cam();
+    const clipAt = (x, y, r, inner, outer, radius) => {
+      const sx = x - c.x;
+      const sy = y - c.y;
+      if (sx < -r || sx > width + r || sy < -r || sy > height + r) return;
+      const g = ctx.createRadialGradient(sx, sy, 2, sx, sy, radius);
+      g.addColorStop(0, inner);
+      g.addColorStop(0.55, outer);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(sx, sy, radius, 0, Math.PI * 2);
+      ctx.fill();
+    };
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    clipAt(state.player.x, state.player.y - 4, 60, `rgba(120, 74, 36, ${0.55 * k})`, `rgba(90, 56, 28, ${0.2 * k})`, 52);
+    clipAt(state.player.x, state.player.y - 14, 60, `rgba(150, 128, 86, ${0.5 * k})`, `rgba(120, 100, 66, ${0.18 * k})`, 34);
+    ctx.restore();
+  }
+
+  // Rootwraiths are painted above the night cover so their violet body keeps its own
+  // luminance and hue; below the cover they collapse toward the terrain (measured
+  // blue-minus-red 15 and contrast 1.61 against the night ground).
+  // drawEnemy translates to absolute world coordinates, so it needs the world translate
+  // that the actor pass used to supply.
+  function drawNightThreats(state) {
+    const c = cam();
+    ctx.save();
+    ctx.translate(-c.x, -c.y);
+    for (const e of (state.threats && state.threats.enemies) || []) drawEnemy(e, state);
+    ctx.restore();
+  }
+
   function drawMouseCursor(state) {
     const m = state.input.mouse;
     if (!m.insideCanvas) return;
@@ -502,13 +569,15 @@ export function createRenderer(ctx, config) {
 
   function drawBar(x, y, w, h, value, max, fg, bg, label) {
     const pct = Math.max(0, Math.min(1, max > 0 ? value / max : 0));
-    ctx.fillStyle = 'rgba(0,0,0,0.42)';
-    roundRect(x - 4, y - 30, w + 8, h + 38, 7);
+    // Label sits on its own solid band rather than on a translucent halo: the halo let the
+    // terrain show through and only the glyph rise exceeded the 18px minimum at 1280x720.
+    ctx.fillStyle = 'rgba(0,0,0,0.60)';
+    roundRect(x - 4, y - 40, w + 8, h + 48, 7);
     ctx.fill();
-    ctx.fillStyle = '#fff4dd';
-    ctx.font = 'bold 19px Trebuchet MS, sans-serif';
+    ctx.fillStyle = '#fff6e4';
+    ctx.font = 'bold 24px Trebuchet MS, sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText(label, x, y - 9);
+    ctx.fillText(label, x, y - 10);
     ctx.fillStyle = bg;
     roundRect(x, y, w, h, 6);
     ctx.fill();
@@ -556,13 +625,13 @@ export function createRenderer(ctx, config) {
   function drawCraftingPanel(state) {
     // Kept off the screen centre: the camera holds the player at (480,270), so a
     // panel spanning the middle of the canvas would paint over the Wanderer.
-    const x = 708;
-    const y = 145;
-    const w = 240;
+    const x = 686;
+    const y = 146;
+    const w = 262;
     const recipes = state.crafting.recipes;
-    const rowH = 44;
-    const h = 40 + recipes.length * rowH;
-    ctx.fillStyle = 'rgba(16,12,10,0.78)';
+    const rowH = 50;
+    const h = 46 + recipes.length * rowH;
+    ctx.fillStyle = 'rgba(16,12,10,0.80)';
     roundRect(x, y, w, h, 10);
     ctx.fill();
     ctx.strokeStyle = 'rgba(216,161,75,0.55)';
@@ -570,26 +639,26 @@ export function createRenderer(ctx, config) {
     roundRect(x, y, w, h, 10);
     ctx.stroke();
     ctx.fillStyle = '#ffe4b0';
-    ctx.font = 'bold 17px Trebuchet MS, sans-serif';
+    ctx.font = 'bold 19px Trebuchet MS, sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText('CRAFT (press key)', x + 14, y + 24);
+    ctx.fillText('CRAFT (press key)', x + 16, y + 28);
 
-    const colW = w - 24;
+    const colW = w - 26;
     for (let i = 0; i < recipes.length; i++) {
       const r = recipes[i];
-      const rx = x + 12;
-      const ry = y + 46 + i * rowH;
+      const rx = x + 14;
+      const ry = y + 54 + i * rowH;
       const afford = state.crafting.canAfford(state.inventory, r.cost);
       ctx.fillStyle = afford.ok ? 'rgba(90,140,70,0.22)' : 'rgba(120,60,50,0.18)';
-      roundRect(rx - 4, ry - 15, colW + 8, 34, 6);
+      roundRect(rx - 4, ry - 17, colW + 8, 40, 6);
       ctx.fill();
-      ctx.fillStyle = afford.ok ? '#dff0c8' : '#d8b0a8';
-      ctx.font = 'bold 13px Trebuchet MS, sans-serif';
+      ctx.fillStyle = afford.ok ? '#e6f5d4' : '#e2bcb2';
+      ctx.font = 'bold 15px Trebuchet MS, sans-serif';
       ctx.fillText(`[${r.id[0].toUpperCase()}] ${r.name}`, rx, ry);
-      ctx.fillStyle = afford.ok ? '#efe3cf' : '#c9a79c';
-      ctx.font = '11px Trebuchet MS, sans-serif';
+      ctx.fillStyle = afford.ok ? '#f4ead6' : '#d4b3a8';
+      ctx.font = '12px Trebuchet MS, sans-serif';
       const costText = Object.entries(r.cost).map(([k, v]) => `${v} ${k}`).join(' + ');
-      ctx.fillText(`${costText} — ${r.desc}`, rx, ry + 14);
+      ctx.fillText(`${costText} — ${r.desc}`, rx, ry + 16);
     }
   }
 
@@ -601,42 +670,42 @@ export function createRenderer(ctx, config) {
     ctx.save();
     // Main HUD panel
     ctx.fillStyle = 'rgba(16,12,10,0.80)';
-    roundRect(12, 12, 566, 196, 10);
+    roundRect(12, 12, 566, 208, 10);
     ctx.fill();
     ctx.strokeStyle = 'rgba(216,161,75,0.6)';
     ctx.lineWidth = 2;
-    roundRect(12, 12, 566, 196, 10);
+    roundRect(12, 12, 566, 208, 10);
     ctx.stroke();
 
     // Title
     ctx.fillStyle = '#ffe4b0';
-    ctx.font = 'bold 26px Trebuchet MS, sans-serif';
+    ctx.font = 'bold 28px Trebuchet MS, sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText('Stillroot Vale', 26, 42);
+    ctx.fillText('Stillroot Vale', 26, 46);
 
     // Day/Night icon + label
-    drawDayIcon(540, 34, dn.phase, 1.35);
-    ctx.fillStyle = '#fff4dd';
-    ctx.font = 'bold 22px Trebuchet MS, sans-serif';
-    ctx.fillText(state.hud.dayLabel, 26, 74);
+    drawDayIcon(540, 38, dn.phase, 1.4);
+    ctx.fillStyle = '#fff8ea';
+    ctx.font = 'bold 27px Trebuchet MS, sans-serif';
+    ctx.fillText(state.hud.dayLabel, 26, 82);
 
     // HP + Hunger bars (separate, labeled, large)
-    drawBar(26, 122, 254, 30, p.hp, p.maxHp, config.colors.hp, config.colors.hpBg, state.hud.hpLabel);
-    drawBar(300, 122, 254, 30, p.hunger, p.maxHunger, config.colors.hunger, config.colors.hungerBg, state.hud.hungerLabel);
+    drawBar(26, 132, 254, 34, p.hp, p.maxHp, config.colors.hp, config.colors.hpBg, state.hud.hpLabel);
+    drawBar(300, 132, 254, 34, p.hunger, p.maxHunger, config.colors.hunger, config.colors.hungerBg, state.hud.hungerLabel);
 
     // Small phase text
-    ctx.fillStyle = 'rgba(239,227,207,0.85)';
-    ctx.font = 'bold 15px Trebuchet MS, sans-serif';
-    ctx.fillText(`Phase: ${dn.phase.toUpperCase()}`, 26, 196);
+    ctx.fillStyle = 'rgba(255,242,222,0.92)';
+    ctx.font = 'bold 19px Trebuchet MS, sans-serif';
+    ctx.fillText(`Phase: ${dn.phase.toUpperCase()}`, 26, 200);
 
     // Crafting panel (right side)
     drawCraftingPanel(state);
 
     // Inventory panel
     const invX = 12;
-    const invY = height - 108;
+    const invY = height - 118;
     const invW = 470;
-    const invH = 96;
+    const invH = 106;
     ctx.fillStyle = 'rgba(16,12,10,0.80)';
     roundRect(invX, invY, invW, invH, 10);
     ctx.fill();
@@ -644,16 +713,16 @@ export function createRenderer(ctx, config) {
     ctx.lineWidth = 2;
     roundRect(invX, invY, invW, invH, 10);
     ctx.stroke();
-    ctx.fillStyle = '#fff4dd';
+    ctx.fillStyle = '#fff8ea';
+    ctx.font = 'bold 26px Trebuchet MS, sans-serif';
+    ctx.fillText('INVENTORY', invX + 16, invY + 30);
+    ctx.fillStyle = 'rgba(255,242,222,0.85)';
     ctx.font = 'bold 17px Trebuchet MS, sans-serif';
-    ctx.fillText('INVENTORY', invX + 16, invY + 26);
-    ctx.fillStyle = 'rgba(239,227,207,0.75)';
-    ctx.font = 'bold 14px Trebuchet MS, sans-serif';
-    ctx.fillText('keys 1-5', invX + 16, invY + 50);
+    ctx.fillText('keys 1-5', invX + 16, invY + 58);
 
-    const slotSize = 64;
-    const gap = 12;
-    const startX = invX + 130;
+    const slotSize = 72;
+    const gap = 11;
+    const startX = invX + 128;
     const slotY = invY + 16;
     for (let i = 0; i < inv.slots.length; i++) {
       const slot = inv.slots[i];
@@ -667,35 +736,35 @@ export function createRenderer(ctx, config) {
       roundRect(x, slotY, slotSize, slotSize, 7);
       ctx.stroke();
 
-      ctx.fillStyle = 'rgba(239,227,207,0.8)';
-      ctx.font = 'bold 14px Trebuchet MS, sans-serif';
+      ctx.fillStyle = 'rgba(255,242,222,0.85)';
+      ctx.font = 'bold 15px Trebuchet MS, sans-serif';
       ctx.textAlign = 'left';
-      ctx.fillText(String(i + 1), x + 5, slotY + 16);
+      ctx.fillText(String(i + 1), x + 5, slotY + 17);
 
       if (slot.item) {
         ctx.fillStyle = itemColor(slot.item);
-        roundRect(x + 16, slotY + 20, 32, 32, 5);
+        roundRect(x + 18, slotY + 22, 36, 36, 5);
         ctx.fill();
         ctx.fillStyle = '#201810';
-        ctx.font = 'bold 18px Trebuchet MS, sans-serif';
+        ctx.font = 'bold 21px Trebuchet MS, sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(itemIcon(slot.item), x + 32, slotY + 44);
+        ctx.fillText(itemIcon(slot.item), x + 36, slotY + 49);
         ctx.textAlign = 'right';
-        ctx.fillStyle = '#fff2cc';
-        ctx.font = 'bold 18px Trebuchet MS, sans-serif';
-        ctx.fillText(String(slot.count), x + slotSize - 5, slotY + slotSize - 6);
+        ctx.fillStyle = '#fff8ea';
+        ctx.font = 'bold 21px Trebuchet MS, sans-serif';
+        ctx.fillText(String(slot.count), x + slotSize - 6, slotY + slotSize - 6);
         ctx.textAlign = 'left';
       }
     }
 
     // Bottom message strip
-    ctx.fillStyle = 'rgba(16,12,10,0.80)';
-    roundRect(12, height - 148, width - 24, 34, 7);
+    ctx.fillStyle = 'rgba(16,12,10,0.86)';
+    roundRect(12, height - 158, width - 24, 36, 7);
     ctx.fill();
-    ctx.fillStyle = '#fff4dd';
-    ctx.font = 'bold 17px Trebuchet MS, sans-serif';
+    ctx.fillStyle = '#fff8ea';
+    ctx.font = 'bold 20px Trebuchet MS, sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText(state.hud.message || 'E gather | C campfire | F fence | T torch | B berry | Q eat', 24, height - 125);
+    ctx.fillText(state.hud.message || 'E gather | C campfire | F fence | T torch | B berry | Q eat', 22, height - 133);
 
     drawMinimap(state);
     ctx.restore();
@@ -763,26 +832,25 @@ export function createRenderer(ctx, config) {
       for (const shrub of state.world.shrubs) drawShrub(shrub);
       for (const p of state.crafting.placements) drawPlacement(p, state.time);
 
-      const enemies = (state.threats && state.threats.enemies) || [];
       const actors = [
         ...state.world.trees.map((t) => ({ kind: 'tree', y: t.y + 12, t })),
         { kind: 'player', y: state.player.y },
-        ...enemies.map((e) => ({ kind: 'enemy', y: e.y, e })),
       ].sort((a, b) => a.y - b.y);
       for (const a of actors) {
         if (a.kind === 'tree') drawTree(a.t);
-        else if (a.kind === 'enemy') drawEnemy(a.e, state);
         else drawPlayer(state);
       }
 
       ctx.restore();
 
       drawLabels(state);
-      drawFloatingTexts(state);
       drawDayNightOverlay(state);
+      drawNightActorGlow(state);
+      drawNightThreats(state);
       drawCampfireLights(state);
       drawHud(state);
       drawHitFlash(state);
+      drawFloatingTexts(state);
       drawGameOver(state);
       drawMouseCursor(state);
     },

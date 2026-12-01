@@ -10,7 +10,7 @@ export function createCrafting(config) {
   const floatingTexts = [];
 
   function spawnText(x, y, text, color = '#fff2cc') {
-    floatingTexts.push({ x, y: y - 10, text, color, ttl: 1.4, maxTtl: 1.4 });
+    floatingTexts.push({ x, y: y - 10, text, color, ttl: 1.9, maxTtl: 1.9 });
   }
 
   function canAfford(inv, cost) {
@@ -62,15 +62,17 @@ export function createCrafting(config) {
     if (recipe.kind === 'place') {
       const placed = placeNearPlayer(state, recipe.id);
       state.message = `Built ${recipe.name}.`;
-      spawnText(placed.x, placed.y, recipe.name, '#ffd45e');
+      // Below the fire: above it the tag plate covered the Wanderer's cloak (measured
+      // cloak pixels 178 -> 6) while the build confirmation was on screen.
+      spawnText(placed.x, placed.y + 34, recipe.name, '#ffd45e');
     } else if (recipe.kind === 'food') {
       inv.add('berry', 1, { icon: 'B', label: 'Berry' });
       state.message = `Crafted Berry Food (+${config.food.berryHunger} Hunger when eaten).`;
-      spawnText(state.player.x, state.player.y, '+1 Berry', '#ff8899');
+      spawnText(state.player.x, state.player.y - 16, '+1 Berry', '#ff9aa8');
     } else if (recipe.kind === 'item') {
       inv.add('torch', 1, { icon: 'T', label: 'Torch' });
       state.message = 'Crafted Torch (portable light).';
-      spawnText(state.player.x, state.player.y, '+1 Torch', '#ffd45e');
+      spawnText(state.player.x, state.player.y - 16, '+1 Torch', '#ffd45e');
     }
     return true;
   }
