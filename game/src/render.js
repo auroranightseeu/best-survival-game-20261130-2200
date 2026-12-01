@@ -18,11 +18,9 @@ export function createRenderer(ctx, config) {
     ctx.save();
     ctx.translate(-c.x, -c.y);
 
-    // Base earth
     ctx.fillStyle = config.colors.ground;
     ctx.fillRect(0, 0, w.width, w.height);
 
-    // Tile variation
     const ts = w.tileSize;
     const startX = Math.floor(c.x / ts) * ts;
     const startY = Math.floor(c.y / ts) * ts;
@@ -39,7 +37,6 @@ export function createRenderer(ctx, config) {
       }
     }
 
-    // Pebbles
     for (const p of w.pebbles) {
       if (p.x < c.x - 10 || p.x > c.x + width + 10 || p.y < c.y - 10 || p.y > c.y + height + 10) continue;
       ctx.fillStyle = 'rgba(110,100,85,0.45)';
@@ -48,7 +45,6 @@ export function createRenderer(ctx, config) {
       ctx.fill();
     }
 
-    // Dry grass
     for (const g of w.grassTufts) {
       if (g.x < c.x - 20 || g.x > c.x + width + 20 || g.y < c.y - 20 || g.y > c.y + height + 20) continue;
       ctx.strokeStyle = g.dry ? 'rgba(138,122,69,0.75)' : 'rgba(95,112,66,0.7)';
@@ -156,12 +152,10 @@ export function createRenderer(ctx, config) {
   function drawTree(tree) {
     ctx.save();
     ctx.translate(tree.x, tree.y);
-    // shadow
     ctx.fillStyle = 'rgba(0,0,0,0.18)';
     ctx.beginPath();
     ctx.ellipse(8, 14, tree.radius * 1.15, tree.radius * 0.45, 0, 0, Math.PI * 2);
     ctx.fill();
-    // trunk
     ctx.strokeStyle = config.colors.petrifiedDark;
     ctx.lineWidth = 7;
     ctx.lineCap = 'round';
@@ -175,7 +169,6 @@ export function createRenderer(ctx, config) {
     ctx.moveTo(0, 10);
     ctx.lineTo(tree.lean * 10, -tree.height * 0.45);
     ctx.stroke();
-    // branches
     ctx.lineWidth = 2.5;
     ctx.strokeStyle = config.colors.petrifiedTrunk;
     const bx = tree.lean * 10;
@@ -183,7 +176,6 @@ export function createRenderer(ctx, config) {
     ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx - 18, by - 18); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + 20, by - 14); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(bx, by + 12); ctx.lineTo(bx - 14, by - 2); ctx.stroke();
-    // canopy remnant
     ctx.fillStyle = 'rgba(125,138,95,0.22)';
     ctx.beginPath();
     ctx.ellipse(bx, by - 10, 26, 16, 0, 0, Math.PI * 2);
@@ -206,13 +198,11 @@ export function createRenderer(ctx, config) {
 
     ctx.save();
     ctx.translate(px, py);
-    // shadow
     ctx.fillStyle = 'rgba(0,0,0,0.22)';
     ctx.beginPath();
     ctx.ellipse(0, 14, 13, 5, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // cloak/body
     ctx.fillStyle = config.colors.playerCloak;
     ctx.beginPath();
     ctx.moveTo(-10, 10 + bob);
@@ -221,7 +211,6 @@ export function createRenderer(ctx, config) {
     ctx.closePath();
     ctx.fill();
 
-    // head
     ctx.fillStyle = config.colors.player;
     ctx.beginPath();
     ctx.arc(0, -11 + bob, 7.5, 0, Math.PI * 2);
@@ -230,7 +219,6 @@ export function createRenderer(ctx, config) {
     ctx.lineWidth = 1.5;
     ctx.stroke();
 
-    // facing indicator (small satchel/tool direction)
     const fx = p.facing.x;
     const fy = p.facing.y;
     const fl = Math.hypot(fx, fy) || 1;
@@ -251,7 +239,6 @@ export function createRenderer(ctx, config) {
     ctx.save();
     ctx.font = '12px Trebuchet MS, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillStyle = 'rgba(239,227,207,0.92)';
     for (const node of state.resources.nodes) {
       const sx = node.x - c.x;
       const sy = node.y - c.y;
@@ -261,6 +248,23 @@ export function createRenderer(ctx, config) {
       ctx.fillRect(sx - 34, sy - 30, 68, 16);
       ctx.fillStyle = node.kind === 'sap' ? '#ffd27d' : node.kind === 'stone' ? '#ddd2bf' : '#d6c677';
       ctx.fillText(label, sx, sy - 18);
+    }
+    ctx.restore();
+  }
+
+  function drawDayNightOverlay(state) {
+    const dn = state.dayNight;
+    if (dn.overlayAlpha <= 0) return;
+    ctx.save();
+    ctx.fillStyle = dn.overlayColor.replace(/[\d.]+\)$/, `${dn.overlayAlpha})`);
+    ctx.fillRect(0, 0, width, height);
+    // subtle warm moon/amber tint at night for readability
+    if (dn.phase === 'night' || dn.phase === 'dusk') {
+      const g = ctx.createRadialGradient(width * 0.78, height * 0.18, 20, width * 0.78, height * 0.18, 220);
+      g.addColorStop(0, 'rgba(120, 140, 200, 0.12)');
+      g.addColorStop(1, 'rgba(120, 140, 200, 0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, width, height);
     }
     ctx.restore();
   }
@@ -280,14 +284,198 @@ export function createRenderer(ctx, config) {
     ctx.restore();
   }
 
+  function roundRect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function drawBar(x, y, w, h, value, max, fg, bg, label) {
+    const pct = Math.max(0, Math.min(1, max > 0 ? value / max : 0));
+    ctx.fillStyle = 'rgba(0,0,0,0.42)';
+    roundRect(x - 4, y - 30, w + 8, h + 38, 7);
+    ctx.fill();
+    ctx.fillStyle = '#fff4dd';
+    ctx.font = 'bold 19px Trebuchet MS, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(label, x, y - 9);
+    ctx.fillStyle = bg;
+    roundRect(x, y, w, h, 6);
+    ctx.fill();
+    ctx.fillStyle = fg;
+    roundRect(x, y, w * pct, h, 6);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+    ctx.lineWidth = 2;
+    roundRect(x, y, w, h, 6);
+    ctx.stroke();
+  }
+
+  function drawDayIcon(x, y, phase, scale) {
+    const k = scale || 1;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(k, k);
+    if (phase === 'night') {
+      ctx.fillStyle = '#e6ecff';
+      ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#151d36';
+      ctx.beginPath(); ctx.arc(5, -4, 12, 0, Math.PI * 2); ctx.fill();
+    } else if (phase === 'dusk' || phase === 'dawn') {
+      ctx.fillStyle = '#ffb25c';
+      ctx.beginPath(); ctx.arc(0, 3, 12, Math.PI, 0); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#ffcf8a';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(-19, 3); ctx.lineTo(19, 3); ctx.stroke();
+    } else {
+      ctx.fillStyle = '#ffd45e';
+      ctx.beginPath(); ctx.arc(0, 0, 13, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#ffe79a';
+      ctx.lineWidth = 2.5;
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * 17, Math.sin(a) * 17);
+        ctx.lineTo(Math.cos(a) * 22, Math.sin(a) * 22);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawHud(state) {
+    const p = state.player;
+    const dn = state.dayNight;
+    const inv = state.inventory;
+
+    ctx.save();
+    // Main HUD panel
+    ctx.fillStyle = 'rgba(16,12,10,0.80)';
+    roundRect(12, 12, 566, 196, 10);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(216,161,75,0.6)';
+    ctx.lineWidth = 2;
+    roundRect(12, 12, 566, 196, 10);
+    ctx.stroke();
+
+    // Title
+    ctx.fillStyle = '#ffe4b0';
+    ctx.font = 'bold 26px Trebuchet MS, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('Stillroot Vale', 26, 42);
+
+    // Day/Night icon + label
+    drawDayIcon(540, 34, dn.phase, 1.35);
+    ctx.fillStyle = '#fff4dd';
+    ctx.font = 'bold 22px Trebuchet MS, sans-serif';
+    ctx.fillText(state.hud.dayLabel, 26, 74);
+
+    // HP + Hunger bars (separate, labeled, large)
+    drawBar(26, 122, 254, 30, p.hp, p.maxHp, config.colors.hp, config.colors.hpBg, state.hud.hpLabel);
+    drawBar(300, 122, 254, 30, p.hunger, p.maxHunger, config.colors.hunger, config.colors.hungerBg, state.hud.hungerLabel);
+
+    // Small phase text
+    ctx.fillStyle = 'rgba(239,227,207,0.85)';
+    ctx.font = 'bold 15px Trebuchet MS, sans-serif';
+    ctx.fillText(`Phase: ${dn.phase.toUpperCase()}`, 26, 196);
+
+    // Inventory panel
+    const invX = 12;
+    const invY = height - 108;
+    const invW = 470;
+    const invH = 96;
+    ctx.fillStyle = 'rgba(16,12,10,0.80)';
+    roundRect(invX, invY, invW, invH, 10);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(216,161,75,0.6)';
+    ctx.lineWidth = 2;
+    roundRect(invX, invY, invW, invH, 10);
+    ctx.stroke();
+    ctx.fillStyle = '#fff4dd';
+    ctx.font = 'bold 17px Trebuchet MS, sans-serif';
+    ctx.fillText('INVENTORY', invX + 16, invY + 26);
+    ctx.fillStyle = 'rgba(239,227,207,0.75)';
+    ctx.font = 'bold 14px Trebuchet MS, sans-serif';
+    ctx.fillText('keys 1-5', invX + 16, invY + 50);
+
+    const slotSize = 64;
+    const gap = 12;
+    const startX = invX + 130;
+    const slotY = invY + 16;
+    for (let i = 0; i < inv.slots.length; i++) {
+      const slot = inv.slots[i];
+      const x = startX + i * (slotSize + gap);
+      const selected = i === inv.selected;
+      ctx.fillStyle = selected ? 'rgba(216,161,75,0.30)' : 'rgba(255,255,255,0.07)';
+      roundRect(x, slotY, slotSize, slotSize, 7);
+      ctx.fill();
+      ctx.strokeStyle = selected ? '#ffd45e' : 'rgba(239,227,207,0.45)';
+      ctx.lineWidth = selected ? 4 : 1.5;
+      roundRect(x, slotY, slotSize, slotSize, 7);
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(239,227,207,0.8)';
+      ctx.font = 'bold 14px Trebuchet MS, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(String(i + 1), x + 5, slotY + 16);
+
+      if (slot.item) {
+        ctx.fillStyle = itemColor(slot.item);
+        roundRect(x + 16, slotY + 20, 32, 32, 5);
+        ctx.fill();
+        ctx.fillStyle = '#201810';
+        ctx.font = 'bold 18px Trebuchet MS, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(itemIcon(slot.item), x + 32, slotY + 44);
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#fff2cc';
+        ctx.font = 'bold 18px Trebuchet MS, sans-serif';
+        ctx.fillText(String(slot.count), x + slotSize - 5, slotY + slotSize - 6);
+        ctx.textAlign = 'left';
+      }
+    }
+
+    // Bottom message strip
+    ctx.fillStyle = 'rgba(16,12,10,0.80)';
+    roundRect(12, height - 148, width - 24, 34, 7);
+    ctx.fill();
+    ctx.fillStyle = '#fff4dd';
+    ctx.font = 'bold 17px Trebuchet MS, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(state.hud.message || 'WASD/Arrows to move. Mouse to aim/click. 1-5 select slot.', 24, height - 125);
+
+    drawMinimap(state);
+    ctx.restore();
+  }
+
+  function itemColor(item) {
+    if (item === 'sap' || item === 'Amber Sap') return '#d99a33';
+    if (item === 'stone' || item === 'Stone') return '#9a9386';
+    if (item === 'fiber' || item === 'Fiber Pod') return '#9fa357';
+    if (item === 'berry' || item === 'Berry') return '#c74b5d';
+    return '#b8a07a';
+  }
+  function itemIcon(item) {
+    if (item === 'sap' || item === 'Amber Sap') return 'S';
+    if (item === 'stone' || item === 'Stone') return 'R';
+    if (item === 'fiber' || item === 'Fiber Pod') return 'F';
+    if (item === 'berry' || item === 'Berry') return 'B';
+    return '?';
+  }
+
   function drawMinimap(state) {
     const mmW = 170;
     const mmH = Math.round(mmW * (state.world.height / state.world.width));
     const x = width - mmW - 14;
-    const y = height - mmH - 14;
+    const y = 14;
     ctx.save();
-    ctx.fillStyle = 'rgba(20,16,14,0.6)';
-    ctx.fillRect(x, y, mmW, mmH);
+    ctx.fillStyle = 'rgba(20,16,14,0.65)';
+    roundRect(x, y, mmW, mmH, 6);
+    ctx.fill();
     ctx.strokeStyle = 'rgba(216,161,75,0.45)';
     ctx.strokeRect(x, y, mmW, mmH);
     const sx = mmW / state.world.width;
@@ -295,49 +483,8 @@ export function createRenderer(ctx, config) {
     ctx.fillStyle = '#d8a14b';
     ctx.fillRect(x + state.player.x * sx - 2, y + state.player.y * sy - 2, 4, 4);
     ctx.strokeStyle = 'rgba(239,227,207,0.8)';
+    ctx.lineWidth = 1;
     ctx.strokeRect(x + state.world.camera.x * sx, y + state.world.camera.y * sy, width * sx, height * sy);
-    ctx.restore();
-  }
-
-  function drawHud(state) {
-    ctx.save();
-    ctx.fillStyle = 'rgba(20,16,14,0.58)';
-    ctx.fillRect(12, 12, 430, 108);
-    ctx.strokeStyle = 'rgba(216,161,75,0.35)';
-    ctx.strokeRect(12, 12, 430, 108);
-
-    ctx.fillStyle = config.colors.text;
-    ctx.font = 'bold 18px Trebuchet MS, sans-serif';
-    ctx.fillText('Stillroot Vale', 24, 36);
-    ctx.font = '14px Trebuchet MS, sans-serif';
-    ctx.fillStyle = '#efe3cf';
-    ctx.fillText(`Phase: ${state.dayNight.label()}`, 24, 58);
-    ctx.fillText(`HP: ${Math.round(state.player.hp)}/${state.player.maxHp}`, 24, 80);
-    ctx.fillText(`Hunger: ${Math.round(state.player.hunger)}/${state.player.maxHunger}`, 190, 80);
-    ctx.fillText(`Pos: ${Math.round(state.player.x)}, ${Math.round(state.player.y)}  Camera: ${Math.round(state.world.camera.x)}, ${Math.round(state.world.camera.y)}`, 24, 102);
-
-    // Inventory stub
-    ctx.fillStyle = 'rgba(20,16,14,0.58)';
-    ctx.fillRect(width - 344, 12, 332, 58);
-    ctx.strokeStyle = 'rgba(216,161,75,0.35)';
-    ctx.strokeRect(width - 344, 12, 332, 58);
-    ctx.fillStyle = config.colors.text;
-    ctx.fillText('Inventory (5 slots)', width - 332, 32);
-    for (let i = 0; i < 5; i++) {
-      ctx.strokeStyle = 'rgba(239,227,207,0.35)';
-      ctx.strokeRect(width - 332 + i * 64, 40, 52, 22);
-      ctx.fillStyle = 'rgba(239,227,207,0.7)';
-      ctx.fillText(String(i + 1), width - 326 + i * 64, 56);
-    }
-
-    // Bottom message
-    ctx.fillStyle = 'rgba(20,16,14,0.64)';
-    ctx.fillRect(12, height - 42, width - 24, 30);
-    ctx.fillStyle = config.colors.text;
-    ctx.font = '14px Trebuchet MS, sans-serif';
-    ctx.fillText(state.hud.message || 'WASD/Arrows to move. Mouse to aim/click.', 24, height - 22);
-
-    drawMinimap(state);
     ctx.restore();
   }
 
@@ -362,12 +509,10 @@ export function createRenderer(ctx, config) {
       ctx.save();
       ctx.translate(-c.x, -c.y);
 
-      // draw world objects in rough y-order by type groups for readability (trees after stones/shrubs, player handled later)
       for (const node of state.resources.nodes) drawResourceNode(node);
       for (const stone of state.world.stones) drawStone(stone);
       for (const shrub of state.world.shrubs) drawShrub(shrub);
 
-      // y-sort player and trees by base y for simple depth
       const actors = [
         ...state.world.trees.map((t) => ({ kind: 'tree', y: t.y + 12, t })),
         { kind: 'player', y: state.player.y, p: state.player },
@@ -380,6 +525,7 @@ export function createRenderer(ctx, config) {
       ctx.restore();
 
       drawLabels(state);
+      drawDayNightOverlay(state);
       drawHud(state);
       drawMouseCursor(state);
     },

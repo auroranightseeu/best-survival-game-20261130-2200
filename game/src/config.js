@@ -12,12 +12,15 @@ export const CONFIG = {
     radius: 14,
     maxHp: 100,
     maxHunger: 100,
+    hungerDrainPerSecond: 0.45, // ~27 hunger / 60s, ~3.7 min to empty
+    starvationDamagePerSecond: 2.5, // when hunger <= 0
+    lowHungerThreshold: 20,
   },
   camera: {
     smoothing: 3.5,
   },
   dayNight: {
-    dayLengthSeconds: 180,
+    dayLengthSeconds: 180, // 65% day, 10% dusk, 20% night, 5% dawn
   },
   inventory: {
     slots: 5,
@@ -44,5 +47,9 @@ export const CONFIG = {
     accent: '#d8a14b',
     danger: '#b44a6a',
     night: '#141a2e',
+    hp: '#d95b5b',
+    hpBg: '#4a2020',
+    hunger: '#e0a040',
+    hungerBg: '#4a3518',
   },
 };

@@ -13,6 +13,7 @@ export function createPlayer(config, world) {
     walkPhase: 0,
     clicks: 0,
     lastClickWorld: null,
+    starving: false,
     update(dt, state) {
       const axis = state.input.axis();
       this.moving = axis.x !== 0 || axis.y !== 0;
@@ -35,6 +36,17 @@ export function createPlayer(config, world) {
           y: this.lastClickWorld.y - this.y,
         };
       }
+
+      // Hunger drain (T2): slow drain; starvation damages HP.
+      const drain = config.player.hungerDrainPerSecond * dt;
+      this.hunger = Math.max(0, this.hunger - drain);
+      this.starving = this.hunger <= 0;
+      if (this.starving) {
+        this.hp = Math.max(0, this.hp - config.player.starvationDamagePerSecond * dt);
+      }
+    },
+    eat(amount) {
+      this.hunger = Math.min(this.maxHunger, this.hunger + amount);
     },
   };
 }

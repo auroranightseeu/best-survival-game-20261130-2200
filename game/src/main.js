@@ -46,6 +46,10 @@ const state = {
   message: 'Explore Stillroot Vale. Gather amber, stone, and fiber before nightfall.',
 };
 
+// T2: seed inventory so the HUD shows readable filled slots immediately.
+inventory.add('sap', 2, { icon: 'S', label: 'Amber Sap' });
+inventory.add('stone', 1, { icon: 'R', label: 'Stone' });
+
 let last = performance.now();
 let accumulator = 0;
 const FIXED_DT = 1 / 60;
@@ -58,6 +62,7 @@ function update(dt) {
   resources.update(dt, state);
   threats.update(dt, state);
   crafting.update(dt, state);
+  inventory.update(dt, state);
   hud.update(dt, state);
   world.updateCamera(player, dt);
 }
@@ -88,6 +93,9 @@ window.__stillroot = {
   world,
   player,
   input,
+  inventory,
+  dayNight,
+  hud,
   debug: {
     step(dt = 1 / 60) {
       stepSimulation(dt);
